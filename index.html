@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#2C3D8F" />
+    <meta name="apple-mobile-web-app-title" content="Info Warga" />
+    <title>Info Warga Sekar Sandat</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <nav aria-label="Menu">
+      <div class="brand">
+        <img src="logo.png" alt="Griya Sekar Sandat" />Info Warga<small>Perumahan Griya Sekar Sandat</small>
+      </div>
+      <a href="#beranda">Beranda</a><a href="#tulis">Tulis</a
+      ><a href="#antrean">Antrean</a><a href="#rutin">Rutin</a>
+    </nav>
+
+    <main>
+      <header>
+        <img src="mark.png" alt="Logo Griya Sekar Sandat" />
+        <div>
+          <small>Griya Sekar Sandat</small>
+          <h1 id="judul-halaman">Beranda</h1>
+        </div>
+      </header>
+      <p class="warn" id="peringatan" role="alert" hidden></p>
+
+      <div class="page" data-page="beranda">
+        <section class="hero">
+          <small>Pesan berikutnya yang belum dijadwalkan</small>
+          <h2 id="next"></h2>
+          <small id="nextw"></small>
+          <a class="btn p" href="#antrean">Lihat antrean</a>
+        </section>
+        <section>
+          <h2 id="bulan"></h2>
+          <div id="minggu"></div>
+        </section>
+        <section>
+          <h2>Buat pengumuman</h2>
+          <p class="mut">
+            Undangan rapat, gotong royong, info darurat, atau kabar duka.
+          </p>
+          <div class="btns"><a class="btn p" href="#tulis">Tulis pesan</a></div>
+        </section>
+      </div>
+
+      <div class="page" data-page="tulis" hidden>
+        <section>
+          <h2>Isi pengumuman</h2>
+          <div class="row">
+            <label
+              >Jenis<select id="jenis">
+                <option>Informasi Warga Perumahan Griya Sekar Sandat</option>
+                <option>Undangan Rapat</option>
+                <option>Gotong Royong</option>
+                <option>Info Darurat</option>
+                <option>Kabar Duka</option>
+              </select></label
+            >
+            <label
+              >Nama ketua<input id="ketua" maxlength="60" autocomplete="name"
+            /></label>
+          </div>
+          <label
+            >Judul (kosongkan untuk memakai jenis)<input
+              id="judul"
+              maxlength="80"
+          /></label>
+          <div class="row">
+            <label>Tanggal acara<input type="date" id="tgl" /></label>
+            <label>Jam acara<input type="time" id="jam" /></label>
+          </div>
+          <label>Tempat<input id="tempat" maxlength="100" /></label>
+          <label
+            >Keterangan<textarea id="ket" rows="3" maxlength="1000"></textarea>
+          </label>
+          <label
+            >Foto atau gambar (opsional)<input
+              type="file"
+              id="foto"
+              accept="image/*"
+          /></label>
+          <div id="opsi-foto" hidden>
+            <label class="check"
+              ><input type="checkbox" id="pakai-poster" />Jadikan poster
+              berlogo (opsional)</label
+            >
+            <div class="btns">
+              <button type="button" class="danger" id="hapus-foto">
+                Buang foto
+              </button>
+            </div>
+          </div>
+        </section>
+        <section>
+          <h2>Pratinjau pesan</h2>
+          <figure id="pratinjau" hidden>
+            <img id="poster" alt="Pratinjau gambar yang akan dikirim" />
+            <figcaption class="mut" id="ket-poster" hidden>
+              Poster dibuat dari isian di atas, bukan dari teks yang diedit di
+              bawah.
+            </figcaption>
+          </figure>
+          <label
+            >Boleh diubah bebas<textarea
+              id="pesan"
+              class="bubble"
+              rows="11"
+            ></textarea>
+          </label>
+          <div class="btns">
+            <button type="button" id="ulang">Susun ulang dari isian</button
+            ><button type="button" id="kosong">Kosongkan</button>
+          </div>
+          <label
+            >Waktu kirim ke grup<input type="datetime-local" id="kirim"
+          /></label>
+          <div class="btns">
+            <button type="button" class="p" id="tambah">
+              Masukkan ke antrean
+            </button>
+            <button type="button" id="bagikan" hidden>
+              Kirim foto + pesan
+            </button>
+            <a class="btn" id="unduh" hidden>Unduh foto</a>
+            <button type="button" id="salin">Salin pesan</button>
+            <a class="btn" id="wa" target="_blank" rel="noopener"
+              >Buka WhatsApp</a
+            >
+          </div>
+          <p class="mut" id="info" role="status"></p>
+        </section>
+      </div>
+
+      <div class="page" data-page="antrean" hidden>
+        <p class="mut full">
+          Salin pesan, tempel di grup, tekan lama tombol kirim, pilih waktu yang
+          tertera, lalu centang. Jika ada foto: unduh foto, lampirkan di grup,
+          tempel pesan sebagai keterangan. Bila WhatsApp Anda belum bisa
+          menjadwalkan foto, kirim langsung pada waktunya.
+        </p>
+        <div id="daftar-antrean" class="cards full"></div>
+      </div>
+
+      <div class="page" data-page="rutin" hidden>
+        <p class="mut full">
+          Ganti contoh dengan kegiatan asli. Jam adalah waktu pesan dikirim.
+        </p>
+        <div id="daftar-rutin" class="cards full"></div>
+        <div class="btns full">
+          <button type="button" class="p" id="baru">Tambah kegiatan</button>
+        </div>
+        <section class="full">
+          <h2>Cadangan data</h2>
+          <p class="mut">
+            Data tersimpan di perangkat ini saja. Buat cadangan sebelum ganti
+            perangkat. Foto tidak ikut dalam cadangan teks.
+          </p>
+          <textarea id="cad" rows="3" aria-label="Teks cadangan"></textarea>
+          <div class="btns">
+            <button type="button" id="buat">Buat dan salin cadangan</button
+            ><button type="button" id="pulih">Pulihkan dari teks</button>
+          </div>
+          <p class="mut" id="info-cad" role="status"></p>
+        </section>
+      </div>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
