@@ -346,7 +346,7 @@ const bisaBagikan = berkas => Boolean(navigator.canShare && navigator.canShare({
 function bagikan(berkas, isi) {
   if (navigator.clipboard) navigator.clipboard.writeText(isi).catch(() => {});
   navigator.share({ files: [berkas], text: isi }).catch(e => {
-    if (e.name !== 'AbortError') peringatkan('Tidak bisa membagikan. Unduh foto lalu lampirkan di WhatsApp.');
+    if (e.name !== 'AbortError') tutupModal(true), peringatkan('Tidak bisa membagikan. Unduh foto lalu lampirkan di WhatsApp.');
   });
 }
 
@@ -415,24 +415,92 @@ $('hapus-foto').onclick = buangFoto;
 $('bagikan').onclick = () => bagikan(berkasPoster, $('pesan').value);
 
 const urlFoto = new Map(); // satu URL per foto agar tidak menumpuk di memori
+const ambilFoto = kunci => gudang('readonly', t => t.get(kunci)).then(berkas => {
+  if (!berkas) throw new Error('hilang');
+  if (!urlFoto.has(kunci)) urlFoto.set(kunci, URL.createObjectURL(berkas));
+  return { berkas, url: urlFoto.get(kunci) };
+});
+
 function bagianFoto(x) {
   const kotak = el('div', { className: 'foto' });
-  gudang('readonly', t => t.get(x.khusus.foto)).then(berkas => {
-    if (!berkas) throw new Error('hilang');
-    if (!urlFoto.has(x.khusus.foto)) urlFoto.set(x.khusus.foto, URL.createObjectURL(berkas));
-    const url = urlFoto.get(x.khusus.foto);
-    const img = el('img', { src: url, alt: 'Foto pengumuman' });
+  ambilFoto(x.khusus.foto).then(({ berkas, url }) => {
     const tombol = el('div', { className: 'btns' });
     if (bisaBagikan(berkas)) {
       tombol.append(el('button', { type: 'button', className: 'p', textContent: 'Kirim foto + pesan', onclick: () => bagikan(berkas, x.teks) }));
     }
     tombol.append(el('a', { className: 'btn', textContent: 'Unduh foto', href: url, download: 'info-warga.jpg' }));
-    kotak.append(img, tombol);
+    kotak.append(el('img', { src: url, alt: 'Foto pengumuman' }), tombol);
   }).catch(() => {
     kotak.append(el('p', { className: 'warn', textContent: 'Foto tidak ditemukan di perangkat ini. Hapus pesan ini lalu buat ulang.' }));
   });
   return kotak;
 }
+
+/* ---------- Kartu modal ---------- */
+const modal = $('modal');
+let kartuAsal = ''; // data-id kartu yang sedang dibuka
+const tanpaGerak = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cariKartu = id => [...document.querySelectorAll('.tile')].find(t => t.dataset.id === id && t.offsetParent);
+
+function sampul(judul, foto) {
+  const jenis = IKON.findIndex(([pola]) => pola.test(judul));
+  const kotak = el('span', { className: `sampul s${jenis < 0 ? 'x' : jenis}` },
+    el('span', { textContent: jenis < 0 ? '📢' : IKON[jenis][1] }));
+  if (foto) {
+    ambilFoto(foto).then(({ url }) => kotak.replaceChildren(el('img', { src: url, alt: '' }))).catch(() => {});
+  }
+  return kotak;
+}
+
+function kartu({ id, judul, keterangan, label, foto, redup, buka }) {
+  const t = el('button', { type: 'button', className: 'tile' + (redup ? ' done' : '') },
+    sampul(judul, foto),
+    el('span', { className: 'tile-isi' },
+      el('strong', { textContent: judul }),
+      el('span', { className: 'mut', textContent: keterangan }),
+      ...(label ? [el('span', { className: 'chip', textContent: label })] : [])));
+  t.dataset.id = id;
+  t.onclick = buka;
+  return t;
+}
+
+// Gerakan dari posisi kartu ke posisi jendela (dan sebaliknya).
+function gerak(asal) {
+  if (!asal) return { opacity: 0, transform: 'scale(.92)' };
+  const k = asal.getBoundingClientRect();
+  const m = modal.getBoundingClientRect();
+  return {
+    opacity: 0.3,
+    transform: `translate(${k.left + k.width / 2 - m.left - m.width / 2}px, ${k.top + k.height / 2 - m.top - m.height / 2}px) scale(${k.width / m.width}, ${k.height / m.height})`
+  };
+}
+
+function bukaModal(id, judul, foto, ...isi) {
+  kartuAsal = id;
+  const tutup = el('button', { type: 'button', className: 'tutup', textContent: '×', onclick: () => tutupModal() });
+  tutup.setAttribute('aria-label', 'Tutup');
+  modal.setAttribute('aria-label', judul);
+  modal.replaceChildren(sampul(judul, foto), tutup, el('div', { className: 'modal-isi card' }, ...isi));
+  modal.showModal();
+  modal.scrollTop = 0;
+  if (!tanpaGerak()) {
+    modal.animate([gerak(cariKartu(id)), { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1.08)' });
+  }
+}
+
+let menutup = false;
+function tutupModal(langsung) {
+  if (!modal.open) return;
+  if (langsung || tanpaGerak()) return modal.close();
+  if (menutup) return;
+  menutup = true;
+  modal.animate([{ opacity: 1, transform: 'none' }, gerak(cariKartu(kartuAsal))], { duration: 220, easing: 'ease-in' })
+    .finished.finally(() => { menutup = false; modal.close(); });
+}
+modal.addEventListener('cancel', e => { e.preventDefault(); tutupModal(); });
+let tekanDiLuar = false;
+modal.addEventListener('pointerdown', e => { tekanDiLuar = e.target === modal; });
+modal.addEventListener('click', e => { if (tekanDiLuar && e.target === modal) tutupModal(); });
 
 /* ---------- Antrean ---------- */
 function hitungAntrean() {
@@ -476,7 +544,7 @@ function gambarBeranda(daftar) {
   }));
 }
 
-function kartuAntrean(x) {
+function detailAntrean(x) {
   const lama = S.selesai[x.id];
   const cek = el('input', { type: 'checkbox', checked: lama === x.teks });
   const status = el('p', { className: 'warn', textContent: 'Pesan berubah. Hapus jadwal lama di WhatsApp, lalu jadwalkan ulang.' });
@@ -496,27 +564,39 @@ function kartuAntrean(x) {
     }
     delete S.selesai[x.id];
     simpan();
+    tutupModal(true);
     gambarAntrean();
   }));
-
-  const kartu = el('article', { className: 'card' + (cek.checked ? ' done' : '') },
-    el('strong', { textContent: `${tanggal(new Date(x.w))}, ${jamDari(new Date(x.w))}` }),
-    el('div', { textContent: x.nama }),
-    status,
-    ...(x.khusus && x.khusus.foto ? [bagianFoto(x)] : []),
-    el('details', {}, el('summary', { className: 'mut', textContent: 'Lihat pesan' }), el('pre', { textContent: x.teks })),
-    tombol,
-    el('label', { className: 'check' }, cek, 'Sudah dijadwalkan'));
 
   cek.onchange = () => {
     if (cek.checked) S.selesai[x.id] = x.teks;
     else delete S.selesai[x.id];
     status.hidden = true;
-    kartu.classList.toggle('done', cek.checked);
     simpan();
-    gambarBeranda(hitungAntrean());
+    gambarAntrean();
   };
-  return kartu;
+
+  bukaModal(x.id, x.nama, x.khusus && x.khusus.foto,
+    el('h2', { textContent: x.nama }),
+    el('strong', { textContent: `${tanggal(new Date(x.w))}, ${jamDari(new Date(x.w))}` }),
+    status,
+    ...(x.khusus && x.khusus.foto ? [bagianFoto(x)] : []),
+    el('pre', { textContent: x.teks }),
+    tombol,
+    el('label', { className: 'check' }, cek, 'Sudah dijadwalkan'));
+}
+
+function kartuAntrean(x) {
+  const lama = S.selesai[x.id];
+  return kartu({
+    id: x.id,
+    judul: x.nama,
+    keterangan: `${tanggal(new Date(x.w))}, ${jamDari(new Date(x.w))}`,
+    label: lama ? (lama === x.teks ? '✓ Sudah dijadwalkan' : 'Pesan berubah') : '',
+    foto: x.khusus && x.khusus.foto,
+    redup: lama === x.teks,
+    buka: () => detailAntrean(x)
+  });
 }
 
 function gambarAntrean() {
@@ -534,42 +614,57 @@ $('kembalikan').onclick = () => {
 };
 
 /* ---------- Kegiatan rutin ---------- */
-function gambarRutin() {
-  $('daftar-rutin').replaceChildren(...S.rutin.map((r, no) => {
-    const ubah = () => { simpan(); gambarAntrean(); };
-    const isian = (label, kunci, node) => {
-      node.value = r[kunci];
-      node.addEventListener('input', () => { r[kunci] = node.value; ubah(); });
-      return el('label', {}, label, node);
+const ringkasRutin = r => {
+  const hari = r.hari.length === 7 ? 'Setiap hari'
+    : [1, 2, 3, 4, 5, 6, 0].filter(n => r.hari.includes(n)).map(n => HARI[n].slice(0, 3)).join(', ') || 'Belum pilih hari';
+  return `${hari} · ${r.jam || 'belum ada jam'}`;
+};
+
+function detailRutin(r, no) {
+  const ubah = () => { simpan(); gambarRutin(); gambarAntrean(); };
+  const isian = (label, kunci, node) => {
+    node.value = r[kunci];
+    node.addEventListener('input', () => { r[kunci] = node.value; ubah(); });
+    return el('label', {}, label, node);
+  };
+  const hari = el('fieldset', { className: 'days' }, el('legend', { textContent: 'Hari' }));
+  [1, 2, 3, 4, 5, 6, 0].forEach(n => {
+    const c = el('input', { type: 'checkbox', checked: r.hari.includes(n) });
+    c.onchange = () => {
+      r.hari = c.checked ? [...r.hari, n] : r.hari.filter(h => h !== n);
+      ubah();
     };
-    const hari = el('fieldset', { className: 'days' }, el('legend', { textContent: 'Hari' }));
-    [1, 2, 3, 4, 5, 6, 0].forEach(n => {
-      const c = el('input', { type: 'checkbox', checked: r.hari.includes(n) });
-      c.onchange = () => {
-        r.hari = c.checked ? [...r.hari, n] : r.hari.filter(h => h !== n);
+    hari.append(el('label', {}, c, el('span', { textContent: HARI[n].slice(0, 3) })));
+  });
+  bukaModal(`r${no}`, r.nama || 'Kegiatan', '',
+    isian('Nama kegiatan', 'nama', el('input', { maxLength: 80 })),
+    hari,
+    isian('Jam kirim', 'jam', el('input', { type: 'time' })),
+    isian('Isi pesan', 'isi', el('textarea', { rows: 3, maxLength: 1000 })),
+    el('div', { className: 'btns' },
+      el('button', { type: 'button', className: 'p', textContent: 'Selesai', onclick: () => tutupModal() }),
+      tombolHapus(() => {
+        S.rutin.splice(S.rutin.indexOf(r), 1);
+        tutupModal(true);
         ubah();
-      };
-      hari.append(el('label', {}, c, el('span', { textContent: HARI[n].slice(0, 3) })));
-    });
-    return el('article', { className: 'card' },
-      isian('Nama kegiatan', 'nama', el('input', { maxLength: 80 })),
-      hari,
-      isian('Jam kirim', 'jam', el('input', { type: 'time' })),
-      isian('Isi pesan', 'isi', el('textarea', { rows: 3, maxLength: 1000 })),
-      el('div', { className: 'btns' }, tombolHapus(() => {
-        S.rutin.splice(no, 1);
-        simpan();
-        gambarRutin();
-        gambarAntrean();
       })));
-  }));
+}
+
+function gambarRutin() {
+  $('daftar-rutin').replaceChildren(...S.rutin.map((r, no) => kartu({
+    id: `r${no}`,
+    judul: r.nama || 'Kegiatan',
+    keterangan: ringkasRutin(r),
+    buka: () => detailRutin(r, no)
+  })));
 }
 $('baru').onclick = () => {
   S.rutin.push({ nama: 'Kegiatan baru', hari: [0], jam: '07:00', isi: '' });
   simpan();
   gambarRutin();
   gambarAntrean();
-  $('daftar-rutin').lastElementChild.querySelector('input').select();
+  detailRutin(S.rutin[S.rutin.length - 1], S.rutin.length - 1);
+  modal.querySelector('input').select();
 };
 
 /* ---------- Cadangan ---------- */
@@ -605,12 +700,12 @@ function buka() {
   gambarAntrean();
   scrollTo(0, 0);
 }
-addEventListener('hashchange', buka);
+addEventListener('hashchange', () => { tutupModal(true); buka(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) gambarAntrean(); });
 // Perubahan dari tab lain di browser yang sama.
 addEventListener('storage', e => {
   if (e.key !== KUNCI || !e.newValue) return;
-  try { S = rapikan(JSON.parse(e.newValue)); gambarRutin(); gambarAntrean(); $('ketua').value = S.ketua; } catch (x) { /* abaikan */ }
+  try { S = rapikan(JSON.parse(e.newValue)); tutupModal(true); gambarRutin(); gambarAntrean(); $('ketua').value = S.ketua; } catch (x) { /* abaikan */ }
 });
 
 /* ---------- Mulai ---------- */

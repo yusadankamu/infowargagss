@@ -27,6 +27,7 @@ Tulis sekali, tampil rapi di WhatsApp.
 | 🖼️ | **Foto atau gambar** | Satu per pesan, hanya tampil bila diunggah |
 | 🎨 | **Poster berlogo** | Opsional: foto dan rincian acara digabung menjadi satu gambar |
 | 🗓️ | **Antrean 14 hari** | Daftar pesan yang akan datang, dengan tanda "Sudah dijadwalkan" |
+| 🃏 | **Kartu modal** | Ketuk kartu antrean atau kegiatan untuk membuka detailnya |
 | 🔁 | **Kegiatan rutin** | Atur nama, hari, jam, dan isi pesan sekali saja |
 | 💾 | **Cadangan data** | Salin dan pulihkan data lewat teks |
 | 📱 | **Responsif** | Nyaman di HP, tablet, dan komputer |
