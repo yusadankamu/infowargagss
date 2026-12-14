@@ -2,7 +2,7 @@
 
 # 📢 Info Warga Sekar Sandat
 
-**Sistem Informasi Pesan WhatsApp Otomatis Warga Perumahan Griya Sekar Sandat**<br>
+**Sistem informasi warga Perumahan Griya Sekar Sandat**<br>
 Tulis sekali, tampil rapi di WhatsApp.
 
 [Fitur](#-fitur-unggulan) · [Cara pakai](#-cara-pakai) · [Pemasangan](#-pemasangan) · [Data](#-data-dan-privasi) · [Perancang](#-perancang)
@@ -77,6 +77,7 @@ flowchart LR
    - **Tanpa foto:** salin pesan, tempel di grup, tekan lama tombol kirim, lalu pilih waktunya.
    - **Dengan foto:** tekan **Kirim foto + pesan**, atau **Unduh foto** lalu lampirkan dan tempel pesannya.
 5. Centang **Sudah dijadwalkan**.
+6. Untuk membuang pesan dari antrean, tekan **Hapus** dua kali. Pada kegiatan rutin, hanya jadwal itu yang dihapus dan bisa dikembalikan. Jadwal yang sudah dibuat di WhatsApp harus dihapus sendiri di grup.
 
 > [!NOTE]
 > Tombol **Kirim foto + pesan** hanya muncul di browser yang mendukung berbagi berkas. Jika teks tidak ikut terbawa, tempel sebagai keterangan foto. Ketersediaan penjadwalan di WhatsApp, terutama untuk foto, bisa berbeda di tiap perangkat.
@@ -136,6 +137,6 @@ Mode offline aktif setelah aplikasi pernah dibuka lewat `https`.
 
 *Untuk warga Perumahan Griya Sekar Sandat*
 
-**Kirang Langkung Tityang Ngaturan Matur Suksma** 🙏
+**Suksma** 🙏
 
 </div>

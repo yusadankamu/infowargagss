@@ -14,7 +14,8 @@ const contoh = () => ({
     { nama: 'Gotong royong', hari: [6], jam: '17:00', isi: 'Besok Minggu gotong royong, mohon hadir.' }
   ],
   khusus: [],
-  selesai: {}
+  selesai: {},
+  dihapus: [] // jadwal rutin yang dihapus dari antrean: "waktu|nama"
 });
 
 const teks = v => (typeof v === 'string' ? v : '');
@@ -33,7 +34,9 @@ function rapikan(d) {
     ketua: teks(d.ketua),
     rutin: d.rutin.filter(Boolean).map(r => ({ nama: teks(r.nama), hari: hariDari(r.hari), jam: teks(r.jam), isi: teks(r.isi) })),
     khusus: d.khusus.filter(k => k && Number.isFinite(k.w) && teks(k.teks)).map(k => ({ w: k.w, teks: k.teks, ...(teks(k.foto) && { foto: k.foto }) })),
-    selesai
+    selesai,
+    // Jadwal yang sudah lewat tidak perlu diingat lagi.
+    dihapus: (Array.isArray(d.dihapus) ? d.dihapus : []).filter(k => typeof k === 'string' && parseInt(k, 10) > Date.now())
   };
 }
 
@@ -444,7 +447,9 @@ function hitungAntrean() {
       const w = new Date(hari);
       w.setHours(Number(cocok[1]), Number(cocok[2]), 0, 0);
       const isi = formatPesan({ judul: r.nama.trim(), tgl: tanggal(w), jam: '', tempat: '', ket: r.isi.trim() });
-      daftar.push({ w: w.getTime(), nama: r.nama.trim(), teks: isi, id: `${w.getTime()}|r${no}|${r.nama.trim()}` });
+      const lewati = `${w.getTime()}|${r.nama.trim()}`;
+      if (S.dihapus.includes(lewati)) return;
+      daftar.push({ w: w.getTime(), lewati, nama: r.nama.trim(), teks: isi, id: `${w.getTime()}|r${no}|${r.nama.trim()}` });
     });
   }
   S.khusus.forEach(k => {
@@ -481,15 +486,18 @@ function kartuAntrean(x) {
   tombolSalin.onclick = () => salin(x.teks, tombolSalin);
   const tombol = el('div', { className: 'btns' }, tombolSalin,
     el('a', { className: 'btn', textContent: 'Buka WhatsApp', target: '_blank', rel: 'noopener', href: tautanWA(x.teks) }));
-  if (x.khusus) {
-    tombol.append(tombolHapus(() => {
+  // Kegiatan rutin: hanya jadwal ini yang dihapus, jadwal berikutnya tetap ada.
+  tombol.append(tombolHapus(() => {
+    if (x.khusus) {
       S.khusus.splice(S.khusus.indexOf(x.khusus), 1);
-      delete S.selesai[x.id];
       if (x.khusus.foto) gudang('readwrite', t => t.delete(x.khusus.foto)).catch(() => {});
-      simpan();
-      gambarAntrean();
-    }));
-  }
+    } else {
+      S.dihapus.push(x.lewati);
+    }
+    delete S.selesai[x.id];
+    simpan();
+    gambarAntrean();
+  }));
 
   const kartu = el('article', { className: 'card' + (cek.checked ? ' done' : '') },
     el('strong', { textContent: `${tanggal(new Date(x.w))}, ${jamDari(new Date(x.w))}` }),
@@ -516,8 +524,14 @@ function gambarAntrean() {
   $('daftar-antrean').replaceChildren(...(daftar.length
     ? daftar.map(kartuAntrean)
     : [el('p', { className: 'card', textContent: 'Belum ada pesan. Tulis pengumuman atau tambah kegiatan rutin.' })]));
+  $('kembalikan').hidden = !S.dihapus.some(k => parseInt(k, 10) > Date.now());
   gambarBeranda(daftar);
 }
+$('kembalikan').onclick = () => {
+  S.dihapus = [];
+  simpan();
+  gambarAntrean();
+};
 
 /* ---------- Kegiatan rutin ---------- */
 function gambarRutin() {
